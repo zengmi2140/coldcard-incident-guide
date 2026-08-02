@@ -315,7 +315,7 @@
     .core-message h3 { max-width: 390px; margin: 62px 0 12px; font-size: 31px; line-height: 1.28; }
     .core-message p { max-width: 420px; margin: 0; color: #cbdcff; font-size: 16px; }
 
-    .severity-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+    .severity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
     .severity-card { padding: 24px; }
     .mini-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--blue-100); font-size: 26px; }
     .severity-card h3 { margin: 18px 0 8px; color: var(--navy-900); font-size: 18px; line-height: 1.4; }
@@ -354,6 +354,8 @@
     .result-box.is-danger .result-badge { color: var(--red-700); }
     .result-box.is-caution { background: var(--amber-100); border-color: #f1d28e; }
     .result-box.is-caution .result-badge { color: var(--amber-700); }
+    .result-box.is-safe { background: var(--green-100); border-color: #bfe3cd; }
+    .result-box.is-safe .result-badge { color: var(--green-700); }
 
     .action-section {
       position: relative;
@@ -441,6 +443,21 @@
     .risk-chip { min-height: 150px; padding: 18px 12px; text-align: center; }
     .risk-chip span { display: block; margin-top: 12px; color: var(--navy-900); font-size: 14px; font-weight: 760; line-height: 1.5; }
     .risk-icon { font-size: 34px; }
+    .risk-group { margin-bottom: 24px; }
+    .risk-group h3 { margin: 0 0 13px; color: var(--navy-900); font-size: 18px; }
+
+    .scope-card { padding: 26px; overflow-x: auto; }
+    .scope-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; }
+    .scope-table th, .scope-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; color: #44546d; }
+    .scope-table th { color: var(--navy-900); font-size: 13px; }
+    .scope-table td:first-child { color: var(--navy-900); font-weight: 700; }
+    .status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .status-critical { color: var(--red-700); background: var(--red-100); }
+    .status-affected { color: var(--amber-700); background: var(--amber-100); }
+    .status-safe { color: var(--green-700); background: var(--green-100); }
+    .scope-note { margin-top: 14px; padding: 14px 18px; border-radius: 13px; font-size: 14px; }
+    .scope-note.warning-note { color: #66491d; background: var(--amber-100); }
+    .scope-note.dice-note { color: #315b49; background: var(--green-100); }
 
     .warning-box {
       display: grid;
@@ -456,6 +473,7 @@
     .warning-box h2 { font-size: 35px; }
     .warning-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-top: 18px; }
     .warning-item { display: flex; gap: 9px; padding: 13px; border-radius: 12px; color: #753338; background: rgba(255,255,255,.7); font-size: 14px; font-weight: 720; }
+    .stolen-note { margin: 16px 0 0; color: #753338; font-size: 14px; }
 
     .summary-card {
       padding: 42px;
@@ -560,10 +578,11 @@
       </a>
       <nav class="nav" aria-label="页面导航">
         <a href="#what">发生了什么</a>
+        <a href="#scope">受影响范围</a>
         <a href="#check">风险自查</a>
         <a href="#action">处理步骤</a>
         <a href="#long-term">长期方案</a>
-        <a href="#better">长期方案</a>
+        <a href="#cautions">配置注意</a>
         <a href="#scams">防诈骗</a>
         <a href="#sources">资料来源</a>
       </nav>
@@ -579,7 +598,7 @@
       <div class="wrap hero-grid">
         <div>
           <h1>Coldcard 随机数漏洞，普通用户现在该怎么做？</h1>
-          <p class="hero-lead">这次问题发生在助记词生成阶段。即使设备一直离线，只要旧种子的随机性不足，攻击者仍可能在外部枚举出私钥。处理重点是重新生成独立的新种子，并把资金与相关派生密钥迁走。</p>
+          <p class="hero-lead">问题出在设备的随机数生成环节，助记词与多个高级功能的密钥都依赖它。即使设备一直离线，只要随机性不足，攻击者仍可能在外部枚举出私钥，而且该漏洞正被活跃利用。处理重点是尽快生成独立的新种子，并把资金与相关密钥迁走。</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#check">开始风险自查</a>
             <a class="btn btn-secondary" href="#action">直接看处理步骤</a>
@@ -621,7 +640,7 @@
         <div class="explain-grid">
           <article class="card explain-main">
             <ol class="fact-list">
-              <li><span class="number-dot">1</span><div><strong>漏洞发生在生成助记词时</strong><p>比特币钱包的根秘密在创建那一刻确定。随机性不足，后续所有地址与私钥都会继承这一缺陷。</p></div></li>
+              <li><span class="number-dot">1</span><div><strong>漏洞出在随机数生成环节</strong><p>比特币钱包的根秘密在创建那一刻确定，随机性不足，后续所有地址与私钥都会继承这一缺陷。除助记词外，纸钱包、密码生成器等功能也从同一缺陷来源取随机数。</p></div></li>
               <li><span class="number-dot">2</span><div><strong>部分固件走错了随机数路径</strong><p>硬件随机数发生器仍在设备中，但相关调用链没有正确使用它，种子生成依赖了可预测状态。</p></div></li>
               <li><span class="number-dot">3</span><div><strong>攻击者可以在外部批量枚举</strong><p>攻击者不必接触设备，也不必获得助记词备份。候选种子可以在攻击者自己的计算设备上生成，再与链上地址比对。</p></div></li>
               <li><span class="number-dot">4</span><div><strong>离线和空气隔离无法消除这种风险</strong><p>空气隔离能减少密钥被传出的机会，却无法阻止一个弱密钥在别处被重新计算出来。</p></div></li>
@@ -637,16 +656,46 @@
       </div>
     </section>
 
+    <section class="section" id="scope">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">02 / 受影响范围</span>
+          <h2>哪些设备和固件受影响？</h2>
+          <p>漏洞由 2021 年 3 月的固件改动引入，2026 年 7 月 30 日被披露，修复固件次日发布。漏洞正被活跃利用，已有大量资金被盗。判断依据是种子第一次生成时的设备与固件，而不是它今天存放在哪台设备上。</p>
+        </div>
+
+        <div class="card scope-card">
+          <table class="scope-table">
+            <thead>
+              <tr><th>型号</th><th>生成种子时的固件</th><th>状态</th><th>修复版本</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Mk2、Mk3</td><td>4.0.1 – 4.1.9（另含 Mk3 的 5.0.1-mk3、5.0.3-mk3）</td><td><span class="status-pill status-critical">危急 · 熵约 40 位</span></td><td>4.2.0 或更高</td></tr>
+              <tr><td>Mk4、Mk5</td><td>标准版 5.0.0 – 5.5.x，以及未修复的 Edge 6.x</td><td><span class="status-pill status-affected">受影响 · 熵约 72 位或更低</span></td><td>标准版 5.6.0 / Edge 6.6.0X</td></tr>
+              <tr><td>Q</td><td>标准版 1.4.x 及更早，以及未修复的 Edge 6.x</td><td><span class="status-pill status-affected">受影响 · 熵约 72 位或更低</span></td><td>标准版 1.5.0Q / Edge 6.6.0QX</td></tr>
+              <tr><td>Mk1</td><td>所有可用固件（最高 3.0.6）</td><td><span class="status-pill status-safe">不受影响</span></td><td>—</td></tr>
+              <tr><td>任何型号</td><td>3.2.2 及更早（2021 年 3 月之前）生成的种子</td><td><span class="status-pill status-safe">不受影响</span></td><td>—</td></tr>
+              <tr><td>TAPSIGNER、OPENDIME、SATSCARD</td><td>全部（不同代码库，厂商声明）</td><td><span class="status-pill status-safe">不受影响</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+          <div class="scope-note warning-note">⚠ 不要单纯比较版本号大小。Mk3 的 5.0.1-mk3、5.0.3-mk3 与 Edge 通道的旧版 6.x 编号高于修复版本，却仍然受影响。标准版与 Edge 是两条独立发布线，请对照上表安装自己所在线路的修复版本。</div>
+          <div class="scope-note dice-note">✓ 官方骰子例外：创建种子时若通过「Add Dice Rolls」加入了至少 50 次公平、独立、私密的骰子投掷（50–98 次可提供至少 128 位熵，99 次以上约 256 位），官方认为该种子不因本次问题单独处于风险。次数不足 50、记不清次数或投掷过程可能被记录的，一律按受影响处理。注意：骰子不保护纸钱包等直接调用随机数的高级功能（见下文衍生风险）。</div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" aria-labelledby="severity-title">
       <div class="wrap">
         <div class="section-heading">
-          <span class="section-kicker">02 / 为什么严重</span>
+          <span class="section-kicker">03 / 为什么严重</span>
           <h2 id="severity-title">几个最容易产生的误解</h2>
         </div>
         <div class="severity-grid">
           <article class="card severity-card"><div class="mini-icon">📵</div><h3>“我的设备从未联网”</h3><p>攻击发生在外部枚举阶段，离线状态无法补救种子生成时的熵缺陷。</p></article>
           <article class="card severity-card"><div class="mini-icon">↻</div><h3>“我已经更新固件”</h3><p>更新只能让未来生成的新种子使用修复后的路径，旧助记词不会自动变安全。</p></article>
           <article class="card severity-card"><div class="mini-icon">⇥</div><h3>“我导入了新设备”</h3><p>风险跟随助记词。把旧种子导入另一台硬件钱包，仍然控制着同一组弱密钥。</p></article>
+          <article class="card severity-card"><div class="mini-icon">✳</div><h3>“我设置了 passphrase”</h3><p>指 BIP39 passphrase，不是开机 PIN。强且唯一的 passphrase 是一道独立屏障，但不修复弱种子；普通强度的 passphrase 可能很快被字典攻击攻破，官方建议照样尽快迁移。</p></article>
+          <article class="card severity-card"><div class="mini-icon">⇅</div><h3>“版本号更高就是已修复”</h3><p>标准版与 Edge 是独立发布线。Mk3 的 5.0.x-mk3 和旧版 Edge 6.x 编号更高却仍受影响，请对照上方修复版本表逐一核对。</p></article>
           <article class="card severity-card"><div class="mini-icon">❄</div><h3>“冷存储可以长期不管”</h3><p>金额越大、放置越久，弱种子暴露的累计风险越值得重视。</p></article>
         </div>
       </div>
@@ -655,19 +704,21 @@
     <section class="section" id="check">
       <div class="wrap">
         <div class="section-heading">
-          <span class="section-kicker">03 / 快速判断</span>
+          <span class="section-kicker">04 / 快速判断</span>
           <h2>谁需要立刻检查？</h2>
-          <p>以下工具只做保守分类，不收集任何信息。最重要的判断依据是助记词第一次生成的来源。</p>
+          <p>以下工具只做保守分类，不收集任何信息。最重要的判断依据是助记词第一次生成的来源，请对照上文「受影响范围」勾选。</p>
         </div>
 
         <div class="card checker-shell">
           <div class="checker-grid">
             <div class="check-list" role="group" aria-label="风险自查选项">
-              <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>助记词最初由受影响的 Coldcard 固件生成</strong><span>即使后来导入其他设备，也应按照旧种子仍有风险处理。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>助记词由受影响固件生成，且创建时没有加入至少 50 次骰子</strong><span>对照上文型号与固件表判断。即使后来导入其他品牌设备，风险也跟随助记词本身。</span></span></label>
               <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>我无法确认助记词最初由什么设备、什么固件生成</strong><span>来源不明时，保守迁移通常比继续承担未知风险更稳妥。</span></span></label>
               <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>多签中，受影响密钥的数量已经达到签名门槛</strong><span>例如 2 取 3 中有两把受影响密钥，攻击者可能满足花费条件。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>在受影响固件上用过纸钱包、随机模式 Seed XOR、密码生成器、设备克隆或 Key Teleport</strong><span>这些功能直接调用缺陷随机数。即使你的种子本身安全（骰子生成或外部导入），它们的产物也需要处理。</span></span></label>
               <label class="check-option"><input type="checkbox" data-risk="caution"><span><strong>多签中只有一把密钥受影响，尚未达到门槛</strong><span>当前可能仍受其他强密钥保护，但安全冗余已经下降，应规划迁移。</span></span></label>
-              <label class="check-option"><input type="checkbox" data-risk="caution"><span><strong>使用过 BIP85、纸钱包、Seed XOR 或密码生成功能</strong><span>即使主钱包有额外保护，相关高级功能的产物仍需单独检查。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="caution"><span><strong>用过 BIP85 派生、胁迫钱包（Trick PIN）或 microSD 2FA</strong><span>它们随主种子一起沦陷：主种子受影响时，这些派生产物也要全部更换。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="safe"><span><strong>以上都不符合：种子来自 2021 年 3 月前的固件、Mk1、其他厂商设备，或由至少 50 次合格骰子生成</strong><span>且从未在受影响固件上使用上述高级功能。</span></span></label>
             </div>
 
             <aside class="result-box" id="riskResult" aria-live="polite">
@@ -683,7 +734,7 @@
     <section class="action-section" id="action">
       <div class="wrap">
         <div class="section-heading">
-          <span class="section-kicker">04 / 核心操作</span>
+          <span class="section-kicker">05 / 核心操作</span>
           <h2>现在该怎么做？</h2>
           <p>操作顺序很重要。先准备并验证新的安全钱包，再将资产从旧地址迁出。</p>
         </div>
@@ -693,12 +744,15 @@
             <div class="step-number">1</div>
             <div>
               <h3>更新到已经修复的固件</h3>
-              <p>从官方渠道下载固件并核对签名。更新只负责让之后生成的新种子使用正确随机数。</p>
+              <p>从官方渠道下载固件并核对签名。更新只负责让之后生成的新种子使用正确随机数；安装修复固件之前，不要在设备上生成新种子。</p>
               <div class="firmware-box">
-                <span class="firmware-tag"><strong>Mk3</strong> 4.2.0 或更高</span>
-                <span class="firmware-tag"><strong>Mk4 / Mk5</strong> 5.6.0 或更高</span>
-                <span class="firmware-tag"><strong>Q</strong> 1.5.0Q 或更高</span>
+                <span class="firmware-tag"><strong>Mk2 / Mk3</strong> 4.2.0 或更高</span>
+                <span class="firmware-tag"><strong>Mk4 / Mk5 标准版</strong> 5.6.0 或更高</span>
+                <span class="firmware-tag"><strong>Q 标准版</strong> 1.5.0Q 或更高</span>
+                <span class="firmware-tag"><strong>Mk4 / Mk5 Edge</strong> 6.6.0X 或更高</span>
+                <span class="firmware-tag"><strong>Q Edge</strong> 6.6.0QX 或更高</span>
               </div>
+              <span class="step-note">标准版与 Edge 是两条独立发布线，请安装自己线路的修复版本，不要以版本号大小判断。</span>
             </div>
             <div class="step-art" aria-hidden="true">⬆</div>
           </article>
@@ -707,7 +761,7 @@
             <div class="step-number">2</div>
             <div>
               <h3>生成一套完全独立的新助记词</h3>
-              <p>可以使用修复后的设备生成，也可以使用可信的另一款签名设备，或使用足够数量的真实骰子。</p>
+              <p>可以使用修复后的设备生成，也可以使用可信的另一款签名设备，或使用足够数量的真实骰子。若只有一台受影响设备，需要在新旧种子之间反复切换，请先阅读官方公告中的单设备迁移流程再动手。</p>
               <span class="step-note">不要继续使用旧助记词；把旧助记词导入新设备不算迁移。</span>
             </div>
             <div class="step-art" aria-hidden="true">⚄</div>
@@ -717,7 +771,7 @@
             <div class="step-number">3</div>
             <div>
               <h3>备份并验证新钱包可以恢复</h3>
-              <p>妥善记录新助记词与独立 passphrase。通过恢复测试确认备份正确，并在设备屏幕上核对收款地址。</p>
+              <p>妥善记录新助记词与 passphrase（如使用）。通过恢复测试确认备份正确，重启设备后核对钱包指纹（XFP），并在设备屏幕上核对收款地址。</p>
             </div>
             <div class="step-art" aria-hidden="true">✓</div>
           </article>
@@ -727,6 +781,7 @@
             <div>
               <h3>先做小额测试，再迁移全部资金</h3>
               <p>先发送一笔小额交易，确认新钱包能够看到、恢复与签名。确认无误后，将剩余资产转到新地址。</p>
+              <span class="step-note">多签等复杂钱包的首次花费会在链上公开脚本结构，可能被抢先利用。情形复杂或金额巨大时，先阅读文末 Wizardsardine 指南中关于交易广播风险的部分。</span>
             </div>
             <div class="step-art" aria-hidden="true">➤</div>
           </article>
@@ -746,7 +801,7 @@
     <section class="section" id="long-term">
       <div class="wrap">
         <div class="section-heading">
-          <span class="section-kicker">05 / 长期方案</span>
+          <span class="section-kicker">06 / 长期方案</span>
           <h2>迁移之后，怎样搭建更稳妥的钱包？</h2>
           <p>安全方案需要同时抵御设备缺陷、备份泄露和自己操作失误。复杂度越高，恢复与传承要求也越高，应选择自己能够长期维护和定期演练的结构。</p>
         </div>
@@ -791,7 +846,7 @@
     <section class="section" id="cautions">
       <div class="wrap">
         <div class="section-heading">
-          <span class="section-kicker">06 / 配置注意</span>
+          <span class="section-kicker">07 / 配置注意</span>
           <h2>这些保护措施也可能让你自己丢币</h2>
           <p>passphrase、多签和骰子熵都很有价值，但它们对操作准确性和备份完整性提出了更高要求。</p>
         </div>
@@ -800,10 +855,11 @@
           <article class="card notice-card warning">
             <div class="notice-head"><div class="mini-icon">✳</div><h3>使用 passphrase 时</h3></div>
             <ul>
+              <li>这里指 BIP39 passphrase，不是设备的开机 PIN，两者是完全不同的东西。</li>
               <li>每一个不同字符都会打开一个不同钱包，输错时通常不会报错，只会看到另一个空钱包。</li>
               <li>遗忘 passphrase 等同于永久失去资金，任何厂商都无法帮你找回。</li>
               <li>不要使用姓名、生日、歌词、名言或几个常见单词。它们很容易被字典攻击覆盖。</li>
-              <li>passphrase 不能修复已经暴露的旧弱种子。本次事件中的旧钱包仍应迁移到全新种子。</li>
+              <li>passphrase 不能修复已经暴露的旧弱种子：种子一旦变弱，攻击者逐个验证 passphrase 的成本很低，普通强度的 passphrase 只能争取时间。本次事件中的旧钱包仍应迁移到全新种子。</li>
             </ul>
           </article>
 
@@ -842,21 +898,39 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="derived">
       <div class="wrap">
         <div class="section-heading">
-          <span class="section-kicker">07 / 衍生风险</span>
+          <span class="section-kicker">08 / 衍生风险</span>
           <h2>别只盯着主钱包余额</h2>
-          <p>由旧种子派生、生成或管理的其他秘密，也可能需要更换。</p>
+          <p>需要处理的不只是主钱包。一部分秘密随旧种子一起沦陷；另一部分功能直接调用缺陷随机数生成器，即使种子本身安全也会受影响。</p>
         </div>
-        <div class="risk-chips">
-          <article class="card risk-chip"><div class="risk-icon">⑧</div><span>BIP85 派生的其他助记词</span></article>
-          <article class="card risk-chip"><div class="risk-icon">Ⓝ</div><span>Nostr 私钥</span></article>
-          <article class="card risk-chip"><div class="risk-icon">ϟ</div><span>Lightning 节点种子</span></article>
-          <article class="card risk-chip"><div class="risk-icon">⌘</div><span>SSH 密钥</span></article>
-          <article class="card risk-chip"><div class="risk-icon">•••</div><span>由旧种子生成或管理的密码</span></article>
-          <article class="card risk-chip"><div class="risk-icon">▤</div><span>纸钱包、Secure Notes、Seed XOR 等产物</span></article>
+
+        <div class="risk-group">
+          <h3>随旧种子一起沦陷：主种子受影响时需全部更换</h3>
+          <div class="risk-chips">
+            <article class="card risk-chip"><div class="risk-icon">⑧</div><span>BIP85 派生的其他助记词</span></article>
+            <article class="card risk-chip"><div class="risk-icon">Ⓝ</div><span>Nostr 私钥</span></article>
+            <article class="card risk-chip"><div class="risk-icon">ϟ</div><span>Lightning 节点种子</span></article>
+            <article class="card risk-chip"><div class="risk-icon">⌘</div><span>SSH 密钥</span></article>
+            <article class="card risk-chip"><div class="risk-icon">•••</div><span>BIP85 生成的账户密码</span></article>
+            <article class="card risk-chip"><div class="risk-icon">⛨</div><span>胁迫钱包（Trick PIN）与 microSD 2FA</span></article>
+          </div>
         </div>
+
+        <div class="risk-group">
+          <h3>即使种子安全也受影响：直接调用缺陷随机数</h3>
+          <div class="risk-chips">
+            <article class="card risk-chip"><div class="risk-icon">▤</div><span>纸钱包私钥（可被直接枚举，高危）</span></article>
+            <article class="card risk-chip"><div class="risk-icon">⊕</div><span>Seed XOR 随机分割的掩码份额</span></article>
+            <article class="card risk-chip"><div class="risk-icon">🔑</div><span>Secure Notes 生成的密码</span></article>
+            <article class="card risk-chip"><div class="risk-icon">⧉</div><span>设备克隆备份文件（可被解密出种子）</span></article>
+            <article class="card risk-chip"><div class="risk-icon">⇄</div><span>Key Teleport 与 USB 加密会话</span></article>
+            <article class="card risk-chip"><div class="risk-icon">◫</div><span>Web2FA 与 HSM 模式配置</span></article>
+          </div>
+        </div>
+
+        <div class="complexity-note"><strong>隐私提醒：</strong>弱种子等同于交易历史公开。即使资金没有被盗，由受影响种子产生的链上记录也应视为已暴露，并会波及与这些地址交互过的对手方。</div>
       </div>
     </section>
 
@@ -865,7 +939,7 @@
         <div class="warning-box">
           <div class="warning-symbol">!</div>
           <div>
-            <span class="section-kicker" style="color:var(--red-700)">08 / 二次风险</span>
+            <span class="section-kicker" style="color:var(--red-700)">09 / 二次风险</span>
             <h2>警惕围绕安全事件出现的诈骗</h2>
             <div class="warning-list">
               <div class="warning-item">✕ 不要把助记词或 passphrase 发给任何人</div>
@@ -873,6 +947,7 @@
               <div class="warning-item">✕ 不要安装来路不明的钱包软件或固件</div>
               <div class="warning-item">✕ 不要接受陌生私信中的迁移指导</div>
             </div>
+            <p class="stolen-note">如果资金已经被盗：保存被盗交易 ID、相关地址、设备型号、固件版本与种子创建时间等记录，联系 Coinkite 官方支持（官方表示会提供事件说明并配合链上调查与执法），并视情况报案。任何主动联系你的“追回”服务都是骗局。</p>
           </div>
         </div>
       </div>
@@ -898,8 +973,8 @@
           <h3>资料来源与延伸阅读</h3>
           <ol class="source-list">
             <li><a href="https://wizardsardine.com/blog/coldcard-rng-vulnerability/" target="_blank" rel="noreferrer">Wizardsardine：Critical Coldcard flaw</a>，综合解释事件原理、受影响范围与迁移建议。</li>
-            <li><a href="https://blog.coinkite.com/entropy-technical-backgrounder/" target="_blank" rel="noreferrer">Coinkite：Technical Deep Dive into the Entropy Issue</a>，厂商技术说明与修复版本。</li>
-            <li><a href="https://blog.coinkite.com/coldcard-mk3-seed-generation-warning/" target="_blank" rel="noreferrer">Coinkite：Seed Generation Warning</a>，用户风险提示与操作建议。</li>
+            <li><a href="https://blog.coinkite.com/entropy-technical-backgrounder/" target="_blank" rel="noreferrer">Coinkite：Technical Deep Dive into the Entropy Issue</a>，厂商技术复盘、事故原因与各发布线修复版本。</li>
+            <li><a href="https://blog.coinkite.com/coldcard-mk3-seed-generation-warning/" target="_blank" rel="noreferrer">Coinkite：Coldcard Security Advisory</a>，官方安全公告：受影响固件区间、骰子与 passphrase 例外、迁移与单设备操作步骤。</li>
             <li><a href="https://engineering.block.xyz/blog/predictable-rng-fallback-and-32-bit-reseed-in-coldcard-firmware" target="_blank" rel="noreferrer">Block Engineering：Coldcard firmware RNG analysis</a>，独立技术分析。</li>
           </ol>
         </div>
@@ -917,7 +992,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
 
   <script>
-    const summary = `Coldcard 随机数漏洞通用应对：先确认旧助记词第一次生成的设备与固件。更新固件无法修复旧种子，把旧助记词导入新设备也不算迁移。应生成完全独立的新助记词，完成恢复验证和小额测试后迁移资金。长期方案可选择新种子加高强度 BIP39 passphrase，或由不同厂商设备独立生成密钥的 2 取 3 多签。passphrase 必须分开备份，多签还要备份钱包配置或 descriptor。不要在网页、聊天软件或联网电脑中输入助记词。`;
+    const summary = `Coldcard 随机数漏洞应对要点：2021 年 3 月后由 Coldcard（Mk2/Mk3/Mk4/Mk5/Q）生成、创建时未加入至少 50 次公平独立私密骰子的助记词，均应视为受影响；Mk1、2021 年 3 月前（固件 3.2.2 及更早）的种子与 TAPSIGNER/OPENDIME/SATSCARD 不受影响。修复固件：Mk2/Mk3 4.2.0，Mk4/Mk5 标准版 5.6.0（Edge 6.6.0X），Q 标准版 1.5.0Q（Edge 6.6.0QX）；不要单纯比较版本号，Mk3 的 5.0.x-mk3 与旧版 Edge 6.x 仍受影响。更新固件不修复旧种子，导入新设备也不算迁移：应生成完全独立的新助记词，验证备份、核对钱包指纹（XFP）并小额测试后再迁移资金。纸钱包、随机模式 Seed XOR、密码生成器、设备克隆等功能直接调用缺陷随机数，即使种子安全也需处理；BIP85 派生的助记词、密码、Nostr/Lightning/SSH 密钥随旧种子一起沦陷。passphrase 不能修复弱种子。不要在网页、聊天软件或联网电脑中输入助记词。`;
 
     const toast = document.getElementById('toast');
     let toastTimer;
@@ -958,17 +1033,18 @@
       const hasCritical = selected.some(input => input.dataset.risk === 'critical');
       const hasCaution = selected.some(input => input.dataset.risk === 'caution');
 
-      result.classList.remove('is-danger', 'is-caution');
+      result.classList.remove('is-danger', 'is-caution', 'is-safe');
       if (hasCritical) {
         result.classList.add('is-danger');
         result.innerHTML = `<span class="result-badge">建议立即处理</span><h3>按照完整迁移流程操作</h3><p>先准备一套经过验证的新钱包，再尽快转移资金。不要继续复用旧助记词，也不要仅靠更新固件或更换设备。</p>`;
       } else if (hasCaution) {
         result.classList.add('is-caution');
-        result.innerHTML = `<span class="result-badge">需要进一步检查</span><h3>安全冗余可能已经下降</h3><p>检查每把密钥的生成来源和签名门槛，并盘点由旧种子产生的高级功能产物。建议规划全面迁移。</p>`;
-      } else if (selected.length === 0) {
-        result.innerHTML = `<span class="result-badge">自查结果</span><h3>请选择与你相符的情况</h3><p>只要存在一项高风险条件，就应按照完整迁移流程处理。不能确定来源时，也建议采取保守方案。</p>`;
+        result.innerHTML = `<span class="result-badge">需要进一步检查</span><h3>安全冗余可能已经下降</h3><p>检查每把密钥的生成来源和签名门槛，并盘点由旧种子派生的产物。建议规划全面迁移。</p>`;
+      } else if (selected.length > 0) {
+        result.classList.add('is-safe');
+        result.innerHTML = `<span class="result-badge">初步风险较低</span><h3>暂无需紧急迁移</h3><p>前提是你确定种子来源与骰子次数。仍建议更新到修复固件、复核备份，并关注官方后续通告；有任何不确定，就按保守方案迁移。</p>`;
       } else {
-        result.innerHTML = `<span class="result-badge">未发现已勾选风险</span><h3>仍需核实种子的初始来源</h3><p>自查结果无法替代完整审计。请确认助记词生成设备、当时固件、骰子熵、passphrase 与多签门槛。</p>`;
+        result.innerHTML = `<span class="result-badge">自查结果</span><h3>请选择与你相符的情况</h3><p>只要存在一项高风险条件，就应按照完整迁移流程处理。不能确定来源时，也建议采取保守方案。</p>`;
       }
     }
 
