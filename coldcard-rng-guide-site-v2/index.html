@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Coldcard 随机数漏洞通用应对指南：快速判断风险、生成新种子、验证备份并迁移资金。" />
+  <meta name="theme-color" content="#071a3d" />
+  <meta property="og:title" content="Coldcard 随机数漏洞：普通用户应对指南" />
+  <meta property="og:description" content="一页看懂谁需要检查、如何迁移资金，以及哪些衍生密钥也需要更换。" />
+  <meta property="og:type" content="website" />
+  <title>Coldcard 随机数漏洞｜应对与长期安全方案</title>
+  <style>
+    :root {
+      --navy-950: #06142f;
+      --navy-900: #081a3d;
+      --navy-800: #0d285b;
+      --blue-700: #155bd7;
+      --blue-600: #2173ee;
+      --blue-100: #e9f2ff;
+      --blue-50: #f5f9ff;
+      --cyan-100: #dbf7ff;
+      --green-700: #18764c;
+      --green-100: #e9f8ef;
+      --amber-700: #9a5a00;
+      --amber-100: #fff4d8;
+      --red-700: #ba2f33;
+      --red-100: #fff0f0;
+      --ink: #17233b;
+      --muted: #5f6d85;
+      --line: #dfe7f2;
+      --surface: rgba(255, 255, 255, .86);
+      --shadow: 0 22px 70px rgba(31, 72, 132, .12);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 85% -10%, rgba(83, 155, 255, .18), transparent 32rem),
+        radial-gradient(circle at -10% 16%, rgba(56, 211, 255, .12), transparent 27rem),
+        #f8fbff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.72;
+      text-rendering: optimizeLegibility;
+    }
+
+    a { color: inherit; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .skip-link {
+      position: fixed;
+      left: 16px;
+      top: -80px;
+      z-index: 9999;
+      padding: 10px 16px;
+      border-radius: 10px;
+      color: white;
+      background: var(--navy-900);
+    }
+    .skip-link:focus { top: 16px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid rgba(213, 226, 244, .8);
+      background: rgba(248, 251, 255, .83);
+      backdrop-filter: blur(16px);
+    }
+    .topbar-inner {
+      width: min(calc(100% - 32px), var(--max));
+      min-height: 68px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy-900);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      color: white;
+      border-radius: 11px;
+      background: linear-gradient(145deg, var(--blue-600), var(--navy-800));
+      box-shadow: 0 8px 20px rgba(33, 115, 238, .25);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav a {
+      padding: 9px 11px;
+      color: var(--muted);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .nav a:hover, .nav a:focus-visible { background: var(--blue-100); color: var(--blue-700); }
+    .header-actions { display: flex; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 9px 15px;
+      border: 0;
+      border-radius: 12px;
+      font-weight: 760;
+      text-decoration: none;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      color: white;
+      background: linear-gradient(135deg, var(--blue-600), var(--blue-700));
+      box-shadow: 0 12px 25px rgba(33, 115, 238, .24);
+    }
+    .btn-secondary {
+      color: var(--navy-900);
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.88);
+    }
+    .btn-ghost {
+      color: var(--navy-800);
+      border: 1px solid rgba(213, 226, 244, .9);
+      background: transparent;
+    }
+    .icon-btn { width: 42px; padding: 0; }
+
+    main { overflow: hidden; }
+    .wrap { width: min(calc(100% - 32px), var(--max)); margin: auto; }
+
+    .hero { padding: 82px 0 54px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.16fr) minmax(330px, .84fr);
+      align-items: center;
+      gap: 52px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px solid #cfe0fa;
+      border-radius: 999px;
+      color: var(--blue-700);
+      background: rgba(255,255,255,.7);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+    h1 {
+      max-width: 760px;
+      margin: 22px 0 20px;
+      color: var(--navy-950);
+      font-size: clamp(42px, 6.2vw, 76px);
+      line-height: 1.08;
+      letter-spacing: -.045em;
+    }
+    .hero-lead {
+      max-width: 760px;
+      margin: 0;
+      color: #41516d;
+      font-size: clamp(18px, 2.2vw, 23px);
+      line-height: 1.65;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .hero-note { margin-top: 18px; color: var(--muted); font-size: 13px; }
+
+    .hero-visual {
+      position: relative;
+      min-height: 470px;
+      display: grid;
+      place-items: center;
+    }
+    .glow {
+      position: absolute;
+      width: 370px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(73, 149, 255, .25), rgba(73, 149, 255, 0) 68%);
+      filter: blur(2px);
+    }
+    .device {
+      position: relative;
+      width: 250px;
+      padding: 18px 17px 20px;
+      border: 1px solid #3b4c66;
+      border-radius: 30px;
+      background: linear-gradient(150deg, #243249 0%, #0b1423 56%, #172033 100%);
+      box-shadow: 24px 36px 80px rgba(6, 20, 47, .3), inset 0 1px 0 rgba(255,255,255,.22);
+      transform: rotate(4deg);
+    }
+    .device::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 24px;
+      pointer-events: none;
+    }
+    .screen {
+      height: 112px;
+      margin: 8px 9px 20px;
+      padding: 22px;
+      border: 7px solid #0a0e17;
+      border-radius: 10px;
+      color: #d9fbff;
+      background: radial-gradient(circle at 50% 40%, #103e4d, #061217 72%);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.35;
+      box-shadow: inset 0 0 26px rgba(43, 233, 255, .11);
+    }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 14px; }
+    .key {
+      height: 44px;
+      display: grid;
+      place-items: center;
+      color: #d9e5f4;
+      border: 1px solid #445169;
+      border-radius: 11px;
+      background: linear-gradient(#26344b, #172235);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.16), 0 4px 10px rgba(0,0,0,.25);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .visual-chip {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 96px;
+      height: 96px;
+      border: 7px solid rgba(255,255,255,.95);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      font-size: 42px;
+      font-weight: 900;
+    }
+    .shield-chip { left: 20px; bottom: 48px; color: white; background: linear-gradient(145deg, #68a6ff, #1457d2); }
+    .warning-chip { right: 3px; bottom: 25px; color: #7e4200; background: linear-gradient(145deg, #ffe271, #ff9f15); transform: rotate(-4deg); }
+    .coin-chip { right: 2px; top: 40px; width: 82px; height: 82px; border-radius: 50%; color: white; background: linear-gradient(145deg, #ffbe3f, #ef7200); }
+
+    .signal {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .signal-item {
+      min-height: 91px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.72);
+    }
+    .signal-item strong { display: block; margin-bottom: 2px; color: var(--navy-900); font-size: 18px; }
+    .signal-item span { color: var(--muted); font-size: 13px; }
+
+    .section { padding: 58px 0; }
+    .section-heading {
+      max-width: 780px;
+      margin-bottom: 28px;
+    }
+    .section-kicker {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--blue-700);
+      font-size: 13px;
+      font-weight: 850;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h2 { margin: 0 0 12px; color: var(--navy-950); font-size: clamp(30px, 4vw, 46px); line-height: 1.2; letter-spacing: -.025em; }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 17px; }
+
+    .card {
+      border: 1px solid rgba(215, 227, 242, .95);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: 0 16px 42px rgba(30, 72, 133, .075);
+    }
+    .explain-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; }
+    .explain-main { padding: 30px; }
+    .fact-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 21px; }
+    .fact-list li { display: grid; grid-template-columns: 46px 1fr; gap: 15px; align-items: start; }
+    .number-dot {
+      width: 46px; height: 46px; display: grid; place-items: center;
+      color: var(--blue-700); border-radius: 15px; background: var(--blue-100); font-weight: 900;
+    }
+    .fact-list strong { display: block; color: var(--navy-900); font-size: 17px; }
+    .fact-list p { margin: 3px 0 0; color: var(--muted); }
+    .core-message {
+      position: relative;
+      min-height: 100%;
+      padding: 34px;
+      overflow: hidden;
+      color: white;
+      background: linear-gradient(145deg, var(--navy-950), #113b80);
+    }
+    .core-message::after {
+      content: ""; position: absolute; right: -58px; bottom: -58px; width: 210px; aspect-ratio: 1; border-radius: 50%;
+      border: 46px solid rgba(255,255,255,.07);
+    }
+    .core-message .icon-large { font-size: 54px; }
+    .core-message h3 { max-width: 390px; margin: 62px 0 12px; font-size: 31px; line-height: 1.28; }
+    .core-message p { max-width: 420px; margin: 0; color: #cbdcff; font-size: 16px; }
+
+    .severity-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+    .severity-card { padding: 24px; }
+    .mini-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--blue-100); font-size: 26px; }
+    .severity-card h3 { margin: 18px 0 8px; color: var(--navy-900); font-size: 18px; line-height: 1.4; }
+    .severity-card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .checker-shell { padding: 30px; }
+    .checker-grid { display: grid; grid-template-columns: 1fr 330px; gap: 24px; align-items: start; }
+    .check-list { display: grid; gap: 12px; }
+    .check-option {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 13px;
+      padding: 16px 17px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .check-option:hover { border-color: #a9c9fb; box-shadow: 0 8px 22px rgba(33, 115, 238, .08); }
+    .check-option:has(input:checked) { border-color: #73a7f4; background: var(--blue-50); }
+    .check-option input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--blue-600); }
+    .check-option strong { display: block; color: var(--navy-900); }
+    .check-option span { color: var(--muted); font-size: 14px; }
+    .result-box {
+      position: sticky;
+      top: 92px;
+      padding: 24px;
+      border-radius: 18px;
+      background: var(--blue-50);
+      border: 1px solid #cfe0fa;
+    }
+    .result-badge { display: inline-flex; padding: 5px 9px; border-radius: 999px; color: var(--blue-700); background: white; font-size: 12px; font-weight: 850; }
+    .result-box h3 { margin: 15px 0 8px; color: var(--navy-950); font-size: 24px; line-height: 1.3; }
+    .result-box p { margin: 0; color: var(--muted); font-size: 14px; }
+    .result-box.is-danger { background: var(--red-100); border-color: #ffcaca; }
+    .result-box.is-danger .result-badge { color: var(--red-700); }
+    .result-box.is-caution { background: var(--amber-100); border-color: #f1d28e; }
+    .result-box.is-caution .result-badge { color: var(--amber-700); }
+
+    .action-section {
+      position: relative;
+      padding: 72px 0;
+      background: linear-gradient(180deg, rgba(232, 242, 255, .4), rgba(244, 249, 255, .85));
+      border-top: 1px solid rgba(214, 226, 243, .8);
+      border-bottom: 1px solid rgba(214, 226, 243, .8);
+    }
+    .timeline { position: relative; display: grid; gap: 18px; }
+    .timeline::before { content: ""; position: absolute; left: 31px; top: 42px; bottom: 42px; width: 2px; background: linear-gradient(var(--blue-600), #afd0ff); }
+    .step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) 150px;
+      align-items: center;
+      gap: 22px;
+      padding: 22px 26px 22px 0;
+      border: 1px solid rgba(210, 225, 244, .96);
+      border-radius: 20px;
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 13px 34px rgba(31, 77, 140, .07);
+    }
+    .step-number {
+      position: relative; z-index: 2; justify-self: center; width: 44px; height: 44px; display: grid; place-items: center;
+      color: white; border: 5px solid #f4f9ff; border-radius: 50%; background: var(--blue-600); font-weight: 900;
+      box-shadow: 0 8px 20px rgba(33, 115, 238, .25);
+    }
+    .step h3 { margin: 0 0 5px; color: var(--navy-900); font-size: 20px; }
+    .step p { margin: 0; color: var(--muted); font-size: 14px; }
+    .step-note { display: inline-block; margin-top: 8px; padding: 5px 9px; border-radius: 8px; color: #7b4700; background: var(--amber-100); font-size: 12px; font-weight: 700; }
+    .step-art {
+      width: 122px; min-height: 90px; display: grid; place-items: center; justify-self: end;
+      border-radius: 16px; background: var(--blue-50); font-size: 48px;
+    }
+    .firmware-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .firmware-tag { padding: 9px 10px; border-radius: 11px; color: #29466e; background: #eef5ff; font-size: 12px; text-align: center; }
+    .firmware-tag strong { color: var(--navy-900); }
+
+    .safe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .safe-card { padding: 27px; border-color: #ccead8; background: linear-gradient(180deg, white, #f6fff9); }
+    .safe-card .mini-icon { color: var(--green-700); background: var(--green-100); }
+    .safe-card h3 { margin: 17px 0 8px; color: #164f38; font-size: 18px; line-height: 1.42; }
+    .safe-card p { margin: 0; color: #557166; font-size: 14px; }
+    .safe-footnote { margin-top: 16px; padding: 14px 18px; border-radius: 13px; color: #315b49; background: var(--green-100); font-size: 14px; }
+
+    .strategy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .strategy-card { position: relative; padding: 29px; overflow: hidden; }
+    .strategy-card::after { content: ""; position: absolute; right: -44px; top: -44px; width: 132px; aspect-ratio: 1; border-radius: 50%; background: rgba(33, 115, 238, .055); }
+    .strategy-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .strategy-level { display: inline-flex; padding: 5px 9px; border-radius: 999px; color: var(--blue-700); background: var(--blue-100); font-size: 12px; font-weight: 850; }
+    .strategy-icon { position: relative; z-index: 1; font-size: 34px; }
+    .strategy-card h3 { margin: 20px 0 8px; color: var(--navy-900); font-size: 21px; line-height: 1.38; }
+    .strategy-card > p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+    .strategy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .strategy-list li { position: relative; padding-left: 22px; color: #44546d; font-size: 14px; }
+    .strategy-list li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green-700); font-weight: 900; }
+    .strategy-fit { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--navy-800); font-size: 13px; font-weight: 760; }
+
+    .principles { margin-top: 18px; padding: 26px; }
+    .principles h3 { margin: 0 0 15px; color: var(--navy-900); font-size: 20px; }
+    .principle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .principle { padding: 16px; border-radius: 14px; color: #3f506b; background: var(--blue-50); font-size: 14px; }
+    .principle strong { display: block; margin-bottom: 4px; color: var(--navy-900); }
+
+    .notice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .notice-card { padding: 26px; }
+    .notice-head { display: flex; align-items: center; gap: 13px; margin-bottom: 13px; }
+    .notice-head .mini-icon { flex: 0 0 auto; }
+    .notice-card h3 { margin: 0; color: var(--navy-900); font-size: 20px; }
+    .notice-card ul { margin: 0; padding-left: 20px; color: var(--muted); }
+    .notice-card li { margin: 8px 0; }
+    .notice-card.warning { border-color: #f1d28e; background: linear-gradient(180deg, white, #fffaf0); }
+    .notice-card.warning .mini-icon { color: var(--amber-700); background: var(--amber-100); }
+    .notice-card.security { border-color: #ccead8; background: linear-gradient(180deg, white, #f7fff9); }
+    .notice-card.security .mini-icon { color: var(--green-700); background: var(--green-100); }
+    .complexity-note { margin-top: 18px; padding: 18px 20px; border-left: 4px solid var(--amber-700); border-radius: 0 14px 14px 0; color: #66491d; background: var(--amber-100); }
+    .complexity-note strong { color: #5d3d0b; }
+
+    .risk-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .risk-chip { min-height: 150px; padding: 18px 12px; text-align: center; }
+    .risk-chip span { display: block; margin-top: 12px; color: var(--navy-900); font-size: 14px; font-weight: 760; line-height: 1.5; }
+    .risk-icon { font-size: 34px; }
+
+    .warning-box {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 28px;
+      align-items: center;
+      padding: 30px;
+      border: 1px solid #ffcaca;
+      border-radius: 24px;
+      background: linear-gradient(140deg, #fff7f7, #fff0f0);
+    }
+    .warning-symbol { width: 104px; height: 104px; display: grid; place-items: center; color: white; border-radius: 30px; background: linear-gradient(145deg, #ef666b, #bd2931); font-size: 54px; }
+    .warning-box h2 { font-size: 35px; }
+    .warning-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-top: 18px; }
+    .warning-item { display: flex; gap: 9px; padding: 13px; border-radius: 12px; color: #753338; background: rgba(255,255,255,.7); font-size: 14px; font-weight: 720; }
+
+    .summary-card {
+      padding: 42px;
+      color: white;
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(99, 180, 255, .28), transparent 18rem),
+        linear-gradient(145deg, var(--navy-950), #0b3980);
+      box-shadow: var(--shadow);
+    }
+    .summary-card blockquote { max-width: 920px; margin: 0; font-size: clamp(27px, 4vw, 44px); line-height: 1.45; font-weight: 860; letter-spacing: -.02em; }
+    .summary-card p { margin: 18px 0 0; color: #bed4fb; }
+    .summary-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+
+    .sources { padding: 28px; }
+    .sources h3 { margin: 0 0 15px; color: var(--navy-900); }
+    .source-list { margin: 0; padding-left: 20px; }
+    .source-list li { margin: 9px 0; color: var(--muted); }
+    .source-list a { color: var(--blue-700); font-weight: 700; text-underline-offset: 3px; }
+
+    footer { margin-top: 54px; padding: 34px 0 46px; color: #bdcbe3; background: var(--navy-950); }
+    .footer-grid { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+    footer strong { color: white; }
+    footer p { max-width: 780px; margin: 7px 0 0; font-size: 13px; }
+    .footer-date { color: #8fa8cf; font-size: 13px; white-space: nowrap; }
+
+    .toast {
+      position: fixed;
+      left: 50%; bottom: 24px; z-index: 100;
+      transform: translate(-50%, 140%);
+      padding: 12px 17px;
+      color: white;
+      border-radius: 12px;
+      background: var(--navy-900);
+      box-shadow: 0 16px 38px rgba(6,20,47,.28);
+      transition: transform .25s ease;
+      font-size: 14px;
+      font-weight: 740;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+
+    @media (max-width: 980px) {
+      .nav { display: none; }
+      .hero-grid, .explain-grid, .checker-grid { grid-template-columns: 1fr; }
+      .hero-visual { min-height: 400px; }
+      .severity-grid { grid-template-columns: repeat(2, 1fr); }
+      .result-box { position: static; }
+      .safe-grid, .strategy-grid { grid-template-columns: 1fr; }
+      .principle-grid { grid-template-columns: 1fr; }
+      .notice-grid { grid-template-columns: 1fr; }
+      .risk-chips { grid-template-columns: repeat(3, 1fr); }
+      .step { grid-template-columns: 64px minmax(0, 1fr); }
+      .step-art { display: none; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner { min-height: 60px; }
+      .brand-text { display: none; }
+      .header-actions .btn-secondary { display: none; }
+      .hero { padding-top: 56px; }
+      .hero-grid { gap: 22px; }
+      .hero-visual { min-height: 330px; transform: scale(.86); margin: -20px 0; }
+      .signal { grid-template-columns: 1fr; }
+      .section { padding: 43px 0; }
+      .severity-grid { grid-template-columns: 1fr; }
+      .checker-shell, .explain-main, .sources { padding: 20px; }
+      .timeline::before { left: 27px; }
+      .step { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; padding: 18px 14px 18px 0; }
+      .step-number { width: 40px; height: 40px; }
+      .firmware-box { grid-template-columns: 1fr; }
+      .risk-chips { grid-template-columns: repeat(2, 1fr); }
+      .warning-box { grid-template-columns: 1fr; padding: 22px; }
+      .warning-symbol { width: 78px; height: 78px; border-radius: 23px; font-size: 38px; }
+      .warning-list { grid-template-columns: 1fr; }
+      .summary-card { padding: 27px; }
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .topbar, .hero-actions, .summary-actions, .checker-shell button, .toast { display: none !important; }
+      body { background: white; }
+      .hero { padding-top: 20px; }
+      .section, .action-section { break-inside: avoid; padding: 24px 0; }
+      .card, .summary-card { box-shadow: none; }
+      a { text-decoration: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="返回页首">
+        <span class="brand-mark">₿</span>
+        <span class="brand-text">Coldcard 安全科普</span>
+      </a>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#what">发生了什么</a>
+        <a href="#check">风险自查</a>
+        <a href="#action">处理步骤</a>
+        <a href="#long-term">长期方案</a>
+        <a href="#better">长期方案</a>
+        <a href="#scams">防诈骗</a>
+        <a href="#sources">资料来源</a>
+      </nav>
+      <div class="header-actions">
+        <button class="btn btn-secondary" type="button" data-copy-summary>复制摘要</button>
+        <button class="btn btn-primary" type="button" onclick="window.print()">打印保存</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">安全事件通用应对指南</span>
+          <h1>Coldcard 随机数漏洞，普通用户现在该怎么做？</h1>
+          <p class="hero-lead">这次问题发生在助记词生成阶段。即使设备一直离线，只要旧种子的随机性不足，攻击者仍可能在外部枚举出私钥。处理重点是重新生成独立的新种子，并把资金与相关派生密钥迁走。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#check">开始风险自查</a>
+            <a class="btn btn-secondary" href="#action">直接看处理步骤</a>
+            <a class="btn btn-secondary" href="#long-term">查看长期安全方案</a>
+          </div>
+          <p class="hero-note">信息整理日期：2026 年 8 月 2 日。本文聚焦一般 Coldcard、普通单签与通用多签用户。当前版本已加入长期安全方案。</p>
+          <div class="signal" aria-label="核心结论">
+            <div class="signal-item"><strong>旧种子是核心</strong><span>判断其第一次在哪里生成</span></div>
+            <div class="signal-item"><strong>更新不等于修复</strong><span>固件更新无法增加旧种子的熵</span></div>
+            <div class="signal-item"><strong>需要完整迁移</strong><span>新种子、新地址、新备份</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="glow"></div>
+          <div class="device">
+            <div class="screen">Cold storage<br>needs strong<br>entropy.</div>
+            <div class="keypad">
+              <div class="key">1</div><div class="key">2</div><div class="key">3</div>
+              <div class="key">4</div><div class="key">5</div><div class="key">6</div>
+              <div class="key">7</div><div class="key">8</div><div class="key">9</div>
+              <div class="key">✓</div><div class="key">0</div><div class="key">×</div>
+            </div>
+          </div>
+          <div class="visual-chip shield-chip">🔒</div>
+          <div class="visual-chip warning-chip">!</div>
+          <div class="visual-chip coin-chip">₿</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="what">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">01 / 事件原理</span>
+          <h2>发生了什么？</h2>
+          <p>问题可以浓缩为一句话：本应调用硬件真随机数的种子生成流程，意外回退到了可预测的软件伪随机数。</p>
+        </div>
+
+        <div class="explain-grid">
+          <article class="card explain-main">
+            <ol class="fact-list">
+              <li><span class="number-dot">1</span><div><strong>漏洞发生在生成助记词时</strong><p>比特币钱包的根秘密在创建那一刻确定。随机性不足，后续所有地址与私钥都会继承这一缺陷。</p></div></li>
+              <li><span class="number-dot">2</span><div><strong>部分固件走错了随机数路径</strong><p>硬件随机数发生器仍在设备中，但相关调用链没有正确使用它，种子生成依赖了可预测状态。</p></div></li>
+              <li><span class="number-dot">3</span><div><strong>攻击者可以在外部批量枚举</strong><p>攻击者不必接触设备，也不必获得助记词备份。候选种子可以在攻击者自己的计算设备上生成，再与链上地址比对。</p></div></li>
+              <li><span class="number-dot">4</span><div><strong>离线和空气隔离无法消除这种风险</strong><p>空气隔离能减少密钥被传出的机会，却无法阻止一个弱密钥在别处被重新计算出来。</p></div></li>
+            </ol>
+          </article>
+
+          <aside class="card core-message">
+            <div class="icon-large">⚠</div>
+            <h3>密钥从出生时就不够随机</h3>
+            <p>这是理解整个事件的核心。更换电脑、拔掉网线、把设备锁进保险柜，都不会改变旧助记词最初拥有的随机性。</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="severity-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">02 / 为什么严重</span>
+          <h2 id="severity-title">几个最容易产生的误解</h2>
+        </div>
+        <div class="severity-grid">
+          <article class="card severity-card"><div class="mini-icon">📵</div><h3>“我的设备从未联网”</h3><p>攻击发生在外部枚举阶段，离线状态无法补救种子生成时的熵缺陷。</p></article>
+          <article class="card severity-card"><div class="mini-icon">↻</div><h3>“我已经更新固件”</h3><p>更新只能让未来生成的新种子使用修复后的路径，旧助记词不会自动变安全。</p></article>
+          <article class="card severity-card"><div class="mini-icon">⇥</div><h3>“我导入了新设备”</h3><p>风险跟随助记词。把旧种子导入另一台硬件钱包，仍然控制着同一组弱密钥。</p></article>
+          <article class="card severity-card"><div class="mini-icon">❄</div><h3>“冷存储可以长期不管”</h3><p>金额越大、放置越久，弱种子暴露的累计风险越值得重视。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">03 / 快速判断</span>
+          <h2>谁需要立刻检查？</h2>
+          <p>以下工具只做保守分类，不收集任何信息。最重要的判断依据是助记词第一次生成的来源。</p>
+        </div>
+
+        <div class="card checker-shell">
+          <div class="checker-grid">
+            <div class="check-list" role="group" aria-label="风险自查选项">
+              <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>助记词最初由受影响的 Coldcard 固件生成</strong><span>即使后来导入其他设备，也应按照旧种子仍有风险处理。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>我无法确认助记词最初由什么设备、什么固件生成</strong><span>来源不明时，保守迁移通常比继续承担未知风险更稳妥。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="critical"><span><strong>多签中，受影响密钥的数量已经达到签名门槛</strong><span>例如 2 取 3 中有两把受影响密钥，攻击者可能满足花费条件。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="caution"><span><strong>多签中只有一把密钥受影响，尚未达到门槛</strong><span>当前可能仍受其他强密钥保护，但安全冗余已经下降，应规划迁移。</span></span></label>
+              <label class="check-option"><input type="checkbox" data-risk="caution"><span><strong>使用过 BIP85、纸钱包、Seed XOR 或密码生成功能</strong><span>即使主钱包有额外保护，相关高级功能的产物仍需单独检查。</span></span></label>
+            </div>
+
+            <aside class="result-box" id="riskResult" aria-live="polite">
+              <span class="result-badge">自查结果</span>
+              <h3>请选择与你相符的情况</h3>
+              <p>只要存在一项高风险条件，就应按照完整迁移流程处理。不能确定来源时，也建议采取保守方案。</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="action-section" id="action">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">04 / 核心操作</span>
+          <h2>现在该怎么做？</h2>
+          <p>操作顺序很重要。先准备并验证新的安全钱包，再将资产从旧地址迁出。</p>
+        </div>
+
+        <div class="timeline">
+          <article class="step">
+            <div class="step-number">1</div>
+            <div>
+              <h3>更新到已经修复的固件</h3>
+              <p>从官方渠道下载固件并核对签名。更新只负责让之后生成的新种子使用正确随机数。</p>
+              <div class="firmware-box">
+                <span class="firmware-tag"><strong>Mk3</strong> 4.2.0 或更高</span>
+                <span class="firmware-tag"><strong>Mk4 / Mk5</strong> 5.6.0 或更高</span>
+                <span class="firmware-tag"><strong>Q</strong> 1.5.0Q 或更高</span>
+              </div>
+            </div>
+            <div class="step-art" aria-hidden="true">⬆</div>
+          </article>
+
+          <article class="step">
+            <div class="step-number">2</div>
+            <div>
+              <h3>生成一套完全独立的新助记词</h3>
+              <p>可以使用修复后的设备生成，也可以使用可信的另一款签名设备，或使用足够数量的真实骰子。</p>
+              <span class="step-note">不要继续使用旧助记词；把旧助记词导入新设备不算迁移。</span>
+            </div>
+            <div class="step-art" aria-hidden="true">⚄</div>
+          </article>
+
+          <article class="step">
+            <div class="step-number">3</div>
+            <div>
+              <h3>备份并验证新钱包可以恢复</h3>
+              <p>妥善记录新助记词与独立 passphrase。通过恢复测试确认备份正确，并在设备屏幕上核对收款地址。</p>
+            </div>
+            <div class="step-art" aria-hidden="true">✓</div>
+          </article>
+
+          <article class="step">
+            <div class="step-number">4</div>
+            <div>
+              <h3>先做小额测试，再迁移全部资金</h3>
+              <p>先发送一笔小额交易，确认新钱包能够看到、恢复与签名。确认无误后，将剩余资产转到新地址。</p>
+            </div>
+            <div class="step-art" aria-hidden="true">➤</div>
+          </article>
+
+          <article class="step">
+            <div class="step-number">5</div>
+            <div>
+              <h3>更新地址，并处理所有衍生秘密</h3>
+              <p>更换交易所白名单、收款地址、矿池提款地址及自动付款配置。资金确认迁移完成后，再把旧种子标记为废弃。</p>
+            </div>
+            <div class="step-art" aria-hidden="true">⟳</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="long-term">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">05 / 长期方案</span>
+          <h2>迁移之后，怎样搭建更稳妥的钱包？</h2>
+          <p>安全方案需要同时抵御设备缺陷、备份泄露和自己操作失误。复杂度越高，恢复与传承要求也越高，应选择自己能够长期维护和定期演练的结构。</p>
+        </div>
+
+        <div class="strategy-grid">
+          <article class="card strategy-card">
+            <div class="strategy-top"><span class="strategy-level">进阶单签</span><span class="strategy-icon" aria-hidden="true">✳</span></div>
+            <h3>新种子加高强度 BIP39 passphrase</h3>
+            <p>passphrase 会在同一组助记词之上生成一个完全不同的钱包，可降低助记词备份单独泄露带来的风险。</p>
+            <ul class="strategy-list">
+              <li>使用真正随机、足够长、唯一的 passphrase</li>
+              <li>助记词与 passphrase 分开备份和保管</li>
+              <li>反复验证拼写、大小写和恢复后的首个地址</li>
+            </ul>
+            <div class="strategy-fit">重点：增加独立秘密，也增加永久丢币风险</div>
+          </article>
+
+          <article class="card strategy-card">
+            <div class="strategy-top"><span class="strategy-level">大额长期持有</span><span class="strategy-icon" aria-hidden="true">◉</span></div>
+            <h3>跨厂商 2 取 3 多签</h3>
+            <p>任何一台设备或一份备份出问题，都不足以单独花费资金，更能抵御单一厂商和单一代码库的系统性缺陷。</p>
+            <ul class="strategy-list">
+              <li>三把种子分别、独立生成，绝不复制同一助记词</li>
+              <li>优先选择不同厂商、不同代码库和硬件架构</li>
+              <li>密钥、设备与钱包配置备份分散在不同地点</li>
+            </ul>
+            <div class="strategy-fit">重点：降低单点故障，适合能维护复杂流程的用户</div>
+          </article>
+        </div>
+
+        <div class="card principles">
+          <h3>无论选择哪一种方案，都要遵守三条原则</h3>
+          <div class="principle-grid">
+            <div class="principle"><strong>独立生成</strong>多台设备使用同一助记词，只是同一把钥匙的多个副本，无法形成真正的多签隔离。</div>
+            <div class="principle"><strong>分散保管</strong>设备、助记词、passphrase 和多签配置全部放在一起，会让一次失窃或灾害击穿所有保护。</div>
+            <div class="principle"><strong>真实演练</strong>定期用备份恢复、核对地址并完成小额签名。没有验证过的备份，不能视为可靠备份。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cautions">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">06 / 配置注意</span>
+          <h2>这些保护措施也可能让你自己丢币</h2>
+          <p>passphrase、多签和骰子熵都很有价值，但它们对操作准确性和备份完整性提出了更高要求。</p>
+        </div>
+
+        <div class="notice-grid">
+          <article class="card notice-card warning">
+            <div class="notice-head"><div class="mini-icon">✳</div><h3>使用 passphrase 时</h3></div>
+            <ul>
+              <li>每一个不同字符都会打开一个不同钱包，输错时通常不会报错，只会看到另一个空钱包。</li>
+              <li>遗忘 passphrase 等同于永久失去资金，任何厂商都无法帮你找回。</li>
+              <li>不要使用姓名、生日、歌词、名言或几个常见单词。它们很容易被字典攻击覆盖。</li>
+              <li>passphrase 不能修复已经暴露的旧弱种子。本次事件中的旧钱包仍应迁移到全新种子。</li>
+            </ul>
+          </article>
+
+          <article class="card notice-card warning">
+            <div class="notice-head"><div class="mini-icon">◉</div><h3>使用多签时</h3></div>
+            <ul>
+              <li>先确认签名门槛。2 取 3 中只要两把密钥来自同一缺陷来源，攻击者仍可能满足门槛。</li>
+              <li>除了各把助记词，还要备份钱包配置、descriptor 或等价的公钥与派生路径信息。</li>
+              <li>不要把三套设备和全部备份交给同一个人或放在同一地点。</li>
+              <li>多签交易更复杂、费用可能更高，继承人也需要清楚恢复步骤。</li>
+            </ul>
+          </article>
+
+          <article class="card notice-card security">
+            <div class="notice-head"><div class="mini-icon">⚄</div><h3>使用骰子生成熵时</h3></div>
+            <ul>
+              <li>骰子必须公平，每次投掷应独立进行，过程不能被摄像、记录或泄露。</li>
+              <li>50 次公平六面骰投掷约可提供 128 位熵，99 次约可提供 256 位熵。拿不准时可以多投。</li>
+              <li>使用设备明确提供的骰子生成流程，不要自行发明缩短、排序或取舍规则。</li>
+              <li>骰子只能保护由它生成的种子，无法修复设备中其他调用了缺陷随机数的高级功能产物。</li>
+            </ul>
+          </article>
+
+          <article class="card notice-card security">
+            <div class="notice-head"><div class="mini-icon">✓</div><h3>迁移和备份时</h3></div>
+            <ul>
+              <li>固件只从官方渠道下载，并核对官方签名或校验信息。</li>
+              <li>先恢复新钱包、核对首个地址，再做小额收发测试，最后迁移大额资金。</li>
+              <li>迁移确认完成前保留旧设备和旧备份，随后停止向旧地址收款并更新所有白名单。</li>
+              <li>不要拍照、截屏、上传云盘，也不要在网页、聊天软件或联网电脑中输入助记词。</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="complexity-note"><strong>不要为了“看起来更安全”盲目堆叠复杂度。</strong> 一个经过恢复验证、能被你和继承人正确维护的简单方案，通常优于一个从未演练、资料不全的复杂多签。</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-heading">
+          <span class="section-kicker">07 / 衍生风险</span>
+          <h2>别只盯着主钱包余额</h2>
+          <p>由旧种子派生、生成或管理的其他秘密，也可能需要更换。</p>
+        </div>
+        <div class="risk-chips">
+          <article class="card risk-chip"><div class="risk-icon">⑧</div><span>BIP85 派生的其他助记词</span></article>
+          <article class="card risk-chip"><div class="risk-icon">Ⓝ</div><span>Nostr 私钥</span></article>
+          <article class="card risk-chip"><div class="risk-icon">ϟ</div><span>Lightning 节点种子</span></article>
+          <article class="card risk-chip"><div class="risk-icon">⌘</div><span>SSH 密钥</span></article>
+          <article class="card risk-chip"><div class="risk-icon">•••</div><span>由旧种子生成或管理的密码</span></article>
+          <article class="card risk-chip"><div class="risk-icon">▤</div><span>纸钱包、Secure Notes、Seed XOR 等产物</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="scams">
+      <div class="wrap">
+        <div class="warning-box">
+          <div class="warning-symbol">!</div>
+          <div>
+            <span class="section-kicker" style="color:var(--red-700)">08 / 二次风险</span>
+            <h2>警惕围绕安全事件出现的诈骗</h2>
+            <div class="warning-list">
+              <div class="warning-item">✕ 不要把助记词或 passphrase 发给任何人</div>
+              <div class="warning-item">✕ 不要相信所谓“付费追回”服务</div>
+              <div class="warning-item">✕ 不要安装来路不明的钱包软件或固件</div>
+              <div class="warning-item">✕ 不要接受陌生私信中的迁移指导</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="summary-card">
+          <span class="section-kicker" style="color:#8fc0ff">一句话总结</span>
+          <blockquote>先把资金迁到全新的安全种子，再选择自己能够长期恢复和维护的方案：强 passphrase，或跨厂商多签。</blockquote>
+          <p>任何额外保护都不能替代恢复测试。迁移完成之前保留旧设备和旧备份，确认新钱包能够恢复、核对地址并签名之后，再停止使用旧种子。</p>
+          <div class="summary-actions">
+            <button class="btn btn-primary" type="button" data-copy-summary>复制这段摘要</button>
+            <button class="btn btn-ghost" style="color:white;border-color:rgba(255,255,255,.28)" type="button" onclick="window.print()">打印或保存 PDF</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="wrap">
+        <div class="card sources">
+          <h3>资料来源与延伸阅读</h3>
+          <ol class="source-list">
+            <li><a href="https://wizardsardine.com/blog/coldcard-rng-vulnerability/" target="_blank" rel="noreferrer">Wizardsardine：Critical Coldcard flaw</a>，综合解释事件原理、受影响范围与迁移建议。</li>
+            <li><a href="https://blog.coinkite.com/entropy-technical-backgrounder/" target="_blank" rel="noreferrer">Coinkite：Technical Deep Dive into the Entropy Issue</a>，厂商技术说明与修复版本。</li>
+            <li><a href="https://blog.coinkite.com/coldcard-mk3-seed-generation-warning/" target="_blank" rel="noreferrer">Coinkite：Seed Generation Warning</a>，用户风险提示与操作建议。</li>
+            <li><a href="https://engineering.block.xyz/blog/predictable-rng-fallback-and-32-bit-reseed-in-coldcard-firmware" target="_blank" rel="noreferrer">Block Engineering：Coldcard firmware RNG analysis</a>，独立技术分析。</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <div><strong>安全提示</strong><p>本页用于安全科普，不构成个性化安全建议。请结合设备型号、生成种子时的固件版本、钱包结构、passphrase 与备份方式谨慎操作。不要在任何网页中输入助记词。</p></div>
+      <div class="footer-date">最后更新：2026-08-02</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
+
+  <script>
+    const summary = `Coldcard 随机数漏洞通用应对：先确认旧助记词第一次生成的设备与固件。更新固件无法修复旧种子，把旧助记词导入新设备也不算迁移。应生成完全独立的新助记词，完成恢复验证和小额测试后迁移资金。长期方案可选择新种子加高强度 BIP39 passphrase，或由不同厂商设备独立生成密钥的 2 取 3 多签。passphrase 必须分开备份，多签还要备份钱包配置或 descriptor。不要在网页、聊天软件或联网电脑中输入助记词。`;
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('摘要已复制');
+      } catch (error) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+        showToast('摘要已复制');
+      }
+    }
+
+    document.querySelectorAll('[data-copy-summary]').forEach(button => {
+      button.addEventListener('click', () => copyText(summary));
+    });
+
+    const riskInputs = [...document.querySelectorAll('[data-risk]')];
+    const result = document.getElementById('riskResult');
+
+    function updateRiskResult() {
+      const selected = riskInputs.filter(input => input.checked);
+      const hasCritical = selected.some(input => input.dataset.risk === 'critical');
+      const hasCaution = selected.some(input => input.dataset.risk === 'caution');
+
+      result.classList.remove('is-danger', 'is-caution');
+      if (hasCritical) {
+        result.classList.add('is-danger');
+        result.innerHTML = `<span class="result-badge">建议立即处理</span><h3>按照完整迁移流程操作</h3><p>先准备一套经过验证的新钱包，再尽快转移资金。不要继续复用旧助记词，也不要仅靠更新固件或更换设备。</p>`;
+      } else if (hasCaution) {
+        result.classList.add('is-caution');
+        result.innerHTML = `<span class="result-badge">需要进一步检查</span><h3>安全冗余可能已经下降</h3><p>检查每把密钥的生成来源和签名门槛，并盘点由旧种子产生的高级功能产物。建议规划全面迁移。</p>`;
+      } else if (selected.length === 0) {
+        result.innerHTML = `<span class="result-badge">自查结果</span><h3>请选择与你相符的情况</h3><p>只要存在一项高风险条件，就应按照完整迁移流程处理。不能确定来源时，也建议采取保守方案。</p>`;
+      } else {
+        result.innerHTML = `<span class="result-badge">未发现已勾选风险</span><h3>仍需核实种子的初始来源</h3><p>自查结果无法替代完整审计。请确认助记词生成设备、当时固件、骰子熵、passphrase 与多签门槛。</p>`;
+      }
+    }
+
+    riskInputs.forEach(input => input.addEventListener('change', updateRiskResult));
+  </script>
+</body>
+</html>
